@@ -1,0 +1,22 @@
+/* Extra styles on top of Tailwind. */
+
+html { -webkit-tap-highlight-color: transparent; }
+
+textarea { resize: none; }
+
+/* Thin scrollbars for transcript / history lists */
+.scroll-thin { scrollbar-width: thin; }
+.scroll-thin::-webkit-scrollbar { width: 6px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: rgb(148 163 184 / .5); border-radius: 9999px; }
+
+/* Microphone level bars */
+.level-bar { width: 3px; height: 4px; border-radius: 2px; background: currentColor; transition: height 80ms linear; }
+
+/* Pipeline steps on the translator page */
+.pipeline-step { opacity: .45; transition: opacity .2s, color .2s; }
+.pipeline-step.active { opacity: 1; color: rgb(79 70 229); font-weight: 600; }
+@media (prefers-color-scheme: dark) {
+    .pipeline-step.active { color: rgb(165 180 252); }
+}
+
+[dir="rtl"] { text-align: right; }
