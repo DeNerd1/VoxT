@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="referrer" content="no-referrer">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoxTranslate — Real-Time Voice-to-Voice Translator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="js/tailwind.config.js"></script>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen flex flex-col font-sans antialiased">
+
+<header class="sticky top-0 z-30 backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-md">
+                <i data-lucide="languages" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-lg tracking-tight leading-none">VoxTranslate</h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Speak • Translate • Listen</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="call.html" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-700">
+                <i data-lucide="phone" class="w-3.5 h-3.5"></i><span>Call</span>
+            </a>
+            <button id="apiKeyBtn" type="button" title="Optional Gemini API key for higher-quality translation"
+                class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700">
+                <i data-lucide="key-round" class="w-3.5 h-3.5"></i><span id="apiKeyLabel">Gemini key</span>
+            </button>
+            <span id="engineBadge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span><span id="engineLabel">Free engine</span>
+            </span>
+        </div>
+    </div>
+</header>
+
+<main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+
+    <!-- Language bar -->
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3 flex items-center gap-2">
+        <select id="sourceLang" aria-label="Language you speak" class="flex-1 min-w-0 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+        <button id="swapLangBtn" type="button" title="Swap languages" class="shrink-0 w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center">
+            <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+        </button>
+        <select id="targetLang" aria-label="Translate into" class="flex-1 min-w-0 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+    </div>
+
+    <!-- Pipeline -->
+    <ol class="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+        <li class="pipeline-step" data-step="1">1 · Listen</li>
+        <li class="pipeline-step" data-step="2">2 · Transcribe</li>
+        <li class="pipeline-step" data-step="3">3 · Translate</li>
+        <li class="pipeline-step" data-step="4">4 · Speak</li>
+    </ol>
+
+    <!-- Mic diagnostic -->
+    <div id="micDiagnostic" class="hidden rounded-2xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 p-4 text-sm">
+        <p id="micDiagnosticTitle" class="font-semibold text-amber-800 dark:text-amber-300"></p>
+        <p id="micDiagnosticText" class="mt-1 text-amber-700 dark:text-amber-400"></p>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-5">
+        <!-- Source -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+                <h2 class="font-semibold text-sm"><span id="sourceFlag"></span> <span id="sourceLangTitle">English</span></h2>
+                <span id="listeningPill" class="hidden items-center gap-1.5 text-xs text-rose-600 dark:text-rose-400">
+                    <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span> Listening
+                    <span id="micLevelMeter" class="hidden items-end gap-0.5 h-[18px] ml-1">
+                        <span class="level-bar" data-bar></span><span class="level-bar" data-bar></span><span class="level-bar" data-bar></span><span class="level-bar" data-bar></span><span class="level-bar" data-bar></span>
+                    </span>
+                </span>
+            </div>
+            <textarea id="sourceText" rows="6" placeholder="Press the mic and speak, or type here…"
+                class="w-full flex-1 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-3 text-[15px] focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            <div id="interimBox" class="hidden text-xs italic text-slate-500 dark:text-slate-400">Hearing: <span id="interimText"></span></div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="micBtn" type="button" aria-pressed="false"
+                    class="relative inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2.5 transition-colors">
+                    <span id="micPulseRing" class="hidden absolute inset-0 rounded-xl ring-4 ring-rose-400/60 animate-pulse"></span>
+                    <i data-lucide="mic" class="w-4 h-4"></i><span id="micBtnLabel">Start Speaking</span>
+                </button>
+                <button id="translateBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-medium px-4 py-2.5 hover:opacity-90">
+                    <i data-lucide="languages" class="w-4 h-4"></i> Translate
+                </button>
+                <button id="sampleBtn" type="button" class="text-xs underline text-slate-500 dark:text-slate-400 ml-auto">Try a sample phrase</button>
+                <button id="clearBtn" type="button" class="text-xs underline text-slate-500 dark:text-slate-400">Clear</button>
+            </div>
+        </section>
+
+        <!-- Target -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+                <h2 class="font-semibold text-sm"><span id="targetFlag"></span> <span id="targetLangTitle">Swedish</span></h2>
+                <span id="translatingLoader" class="hidden text-xs text-indigo-600 dark:text-indigo-400 items-center gap-1">
+                    <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Translating…
+                </span>
+                <span id="speakingIndicator" class="hidden items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400">
+                    <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Speaking
+                </span>
+            </div>
+            <div id="targetText" class="flex-1 min-h-[9.5rem] rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-3 text-[15px] whitespace-pre-wrap">
+                <span class="text-slate-400 dark:text-slate-500 select-none">Translation will appear here and be read aloud automatically…</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="speakBtn" type="button" disabled class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-medium px-4 py-2.5">
+                    <i data-lucide="volume-2" class="w-4 h-4"></i> Listen
+                </button>
+                <button id="stopSpeakBtn" type="button" class="hidden items-center gap-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-medium px-4 py-2.5">
+                    <i data-lucide="square" class="w-4 h-4"></i> Stop
+                </button>
+                <button id="copyBtn" type="button" disabled class="inline-flex items-center gap-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-40 px-3 py-2.5 text-sm">
+                    <i data-lucide="copy" class="w-4 h-4"></i> Copy
+                </button>
+                <button id="autoSpeakToggle" type="button" role="switch" aria-checked="true"
+                    class="ml-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/70">
+                    <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Auto-speak <span id="autoSpeakLabel">ON</span>
+                </button>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                <span id="voiceInfoLabel" class="truncate">Voice: System Default</span>
+                <label class="flex items-center gap-1">Speed:
+                    <select id="speechRate" class="bg-slate-100 dark:bg-slate-800 rounded-md px-1.5 py-0.5">
+                        <option value="0.75">0.75x</option><option value="0.9">0.9x</option><option value="1" selected>1x</option><option value="1.2">1.2x</option><option value="1.5">1.5x</option>
+                    </select>
+                </label>
+            </div>
+        </section>
+    </div>
+
+    <!-- History -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="font-semibold text-sm">Recent translations</h2>
+            <button id="clearHistoryBtn" type="button" class="text-xs underline text-slate-500 dark:text-slate-400">Clear history</button>
+        </div>
+        <ul id="historyList" class="space-y-2 max-h-80 overflow-y-auto scroll-thin"></ul>
+        <p id="historyEmpty" class="text-xs text-slate-400 text-center py-4">No translations yet.</p>
+    </section>
+</main>
+
+<!-- API key dialog -->
+<dialog id="apiKeyDialog" class="rounded-2xl p-0 backdrop:bg-black/50 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 w-[min(92vw,28rem)]">
+    <form method="dialog" class="p-5 space-y-3">
+        <h2 class="font-semibold">Gemini API key (optional)</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Without a key the app uses a free translation engine. With a Google Gemini key, translations are more natural. The key is stored only in this browser.</p>
+        <input id="apiKeyInput" type="password" autocomplete="off" placeholder="AIza…"
+            class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        <div class="flex justify-end gap-2 pt-1">
+            <button value="remove" class="text-sm px-3 py-2 rounded-xl text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40">Remove</button>
+            <button value="cancel" class="text-sm px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800">Cancel</button>
+            <button value="save" class="text-sm px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white">Save</button>
+        </div>
+    </form>
+</dialog>
+
+<div id="toastContainer"></div>
+
+<script type="module" src="js/translator-app.js"></script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="referrer" content="no-referrer">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoxTranslate Call — talk in your own language</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script src="js/tailwind.config.js"></script>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen flex flex-col font-sans antialiased">
+
+<header class="sticky top-0 z-30 backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-md">
+                <i data-lucide="phone" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-lg leading-none">VoxTranslate Call</h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">You speak your language, they hear theirs</p>
+            </div>
+        </div>
+        <a href="index.html" class="text-xs font-medium px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700">Translator</a>
+    </div>
+</header>
+
+<main class="flex-1 w-full max-w-3xl mx-auto px-4 py-6">
+
+    <!-- Setup -->
+    <section id="setupView" class="space-y-5">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+            <h2 class="font-semibold">About you</h2>
+            <div class="grid sm:grid-cols-2 gap-3">
+                <label class="block text-sm">
+                    <span class="text-slate-500 dark:text-slate-400 text-xs">Your name</span>
+                    <input id="nameInput" maxlength="30" placeholder="e.g. Anna"
+                        class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </label>
+                <label class="block text-sm">
+                    <span class="text-slate-500 dark:text-slate-400 text-xs">The language you speak</span>
+                    <select id="langSelect"
+                        class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                </label>
+            </div>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 flex flex-col gap-3">
+                <h2 class="font-semibold">Start a call</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400">You get a code and a link to send to the other person.</p>
+                <button id="startBtn" class="mt-auto inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2.5">
+                    <i data-lucide="phone-outgoing" class="w-4 h-4"></i> Start call
+                </button>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 flex flex-col gap-3">
+                <h2 class="font-semibold">Join a call</h2>
+                <input id="codeInput" maxlength="6" placeholder="Code, e.g. K7P2QX" autocomplete="off"
+                    class="w-full uppercase tracking-widest rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <button id="joinBtn" class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-4 py-2.5">
+                    <i data-lucide="phone-incoming" class="w-4 h-4"></i> Join call
+                </button>
+            </div>
+        </div>
+        <p id="hostingNote" class="hidden text-xs text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-xl p-3"></p>
+    </section>
+
+    <!-- Call -->
+    <section id="callView" class="hidden space-y-4">
+        <div id="sharePanel" class="hidden bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-900 rounded-2xl p-4 space-y-2">
+            <p class="text-sm">Send this to the other person. Call code: <b id="roomCode" class="tracking-widest"></b></p>
+            <div class="flex gap-2">
+                <input id="shareLink" readonly class="flex-1 min-w-0 text-xs rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 px-2 py-1.5">
+                <button id="copyLinkBtn" class="text-xs font-medium rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white px-3">Copy</button>
+            </div>
+        </div>
+
+        <!-- Call screen -->
+        <div id="stage" class="relative overflow-hidden rounded-3xl bg-gradient-to-b from-slate-800 to-slate-950 text-white h-[70vh] min-h-[420px] flex flex-col">
+            <video id="remoteVideo" autoplay playsinline muted class="hidden absolute inset-0 w-full h-full object-cover"></video>
+            <div id="remoteShade" class="hidden absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/70"></div>
+
+            <!-- top: status -->
+            <div class="relative z-10 text-center pt-6 px-4">
+                <p id="statusText" class="text-xl font-semibold truncate">Connecting…</p>
+                <p id="statusSub" class="text-sm text-slate-300 truncate mt-0.5"></p>
+                <p id="callTimer" class="text-sm text-slate-300 mt-1 tabular-nums"></p>
+            </div>
+
+            <!-- middle: avatar -->
+            <div id="avatarWrap" class="relative z-10 flex-1 flex flex-col items-center justify-center gap-4">
+                <div class="relative">
+                    <span id="speakRing" class="hidden absolute -inset-4 rounded-full border-4 border-emerald-400/70 animate-ping"></span>
+                    <span id="listenRing" class="hidden absolute -inset-2 rounded-full border-4 border-indigo-400/70 animate-pulse"></span>
+                    <div id="avatar" class="relative w-32 h-32 rounded-full bg-gradient-to-tr from-indigo-500 to-violet-500 flex items-center justify-center text-5xl font-semibold shadow-2xl">?</div>
+                </div>
+                <p id="activity" class="text-sm text-slate-300 h-5"></p>
+            </div>
+            <div id="avatarSpacer" class="hidden flex-1"></div>
+
+            <!-- local camera preview -->
+            <video id="localVideo" autoplay playsinline muted class="hidden absolute z-20 top-4 right-4 w-28 sm:w-36 aspect-[3/4] object-cover rounded-xl border-2 border-white/30 shadow-lg -scale-x-100"></video>
+
+            <!-- subtitles -->
+            <div id="captionBox" class="relative z-10 px-6 pb-3 min-h-[4.5rem] flex flex-col items-center justify-end text-center">
+                <p id="captionMain" class="text-lg sm:text-xl font-medium leading-snug [text-shadow:0_1px_4px_rgba(0,0,0,.8)]"></p>
+                <p id="captionSub" class="text-xs text-slate-300 mt-1 [text-shadow:0_1px_3px_rgba(0,0,0,.8)]"></p>
+            </div>
+
+            <!-- controls -->
+            <div class="relative z-10 flex items-end justify-center gap-4 sm:gap-6 pb-6 pt-2">
+                <div class="flex flex-col items-center gap-1">
+                    <button id="micBtn" disabled class="w-14 h-14 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors disabled:opacity-40"><i data-lucide="mic-off" class="w-6 h-6"></i></button>
+                    <span id="micState" class="text-[11px] text-slate-300">Mic</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                    <button id="camBtn" disabled class="w-14 h-14 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors disabled:opacity-40"><i data-lucide="video-off" class="w-6 h-6"></i></button>
+                    <span class="text-[11px] text-slate-300">Camera</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                    <button id="ccBtn" class="w-14 h-14 rounded-full bg-white text-slate-900 flex items-center justify-center transition-colors"><i data-lucide="captions" class="w-6 h-6"></i></button>
+                    <span class="text-[11px] text-slate-300">Subtitles</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                    <button id="hangupBtn" class="w-16 h-16 rounded-full bg-rose-600 hover:bg-rose-700 flex items-center justify-center shadow-lg"><i data-lucide="phone-off" class="w-7 h-7"></i></button>
+                    <span class="text-[11px] text-slate-300">End</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 px-1">
+            <span id="voiceInfo" class="truncate"></span>
+            <div class="flex items-center gap-3">
+                <label class="flex items-center gap-1">Voice speed:
+                    <select id="speechRate" class="bg-slate-100 dark:bg-slate-800 rounded-md px-1.5 py-0.5">
+                        <option value="0.8">0.8x</option><option value="1" selected>1x</option><option value="1.2">1.2x</option><option value="1.5">1.5x</option>
+                    </select>
+                </label>
+                <button id="transcriptToggle" class="underline">Show transcript</button>
+            </div>
+        </div>
+
+        <div id="transcript" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 max-h-[40vh] overflow-y-auto scroll-thin space-y-3">
+            <p id="emptyHint" class="text-sm text-slate-400 text-center">Nothing said yet.</p>
+        </div>
+        <p class="text-[11px] text-slate-400 text-center">Your mic pauses while the translation is read aloud, so it doesn't pick up the other voice.</p>
+    </section>
+</main>
+
+<div id="toastContainer"></div>
+
+<script type="module" src="js/call.js"></script>
+</body>
+</html>
