@@ -45,13 +45,18 @@ def user_from_request(request: web.Request) -> dict | None:
         (token, now()))
 
 
+def is_https(request: web.Request) -> bool:
+    """True for direct https, or https ended at a proxy/load balancer in front of us."""
+    return request.secure or request.headers.get("X-Forwarded-Proto", "").split(",")[0].strip() == "https"
+
+
 def set_session_cookie(request: web.Request, response: web.Response, token: str) -> None:
     response.set_cookie(
         SESSION_COOKIE, token,
         max_age=SESSION_DAYS * 86400,
         httponly=True,
         samesite="Lax",
-        secure=request.secure,
+        secure=is_https(request),
         path="/",
     )
 

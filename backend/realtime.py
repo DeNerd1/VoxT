@@ -105,7 +105,8 @@ class Hub:
     async def handle(self, request: web.Request):
         # Only accept sockets opened by our own pages.
         origin = request.headers.get("Origin")
-        if origin and origin.split("://", 1)[-1] != request.host:
+        hosts = {request.host, request.headers.get("X-Forwarded-Host", "").split(",")[0].strip()}
+        if origin and origin.split("://", 1)[-1] not in hosts:
             raise web.HTTPForbidden(text="Bad origin")
         user = auth.user_from_request(request)
         if not user:

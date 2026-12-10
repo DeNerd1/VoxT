@@ -1,6 +1,9 @@
 """
 Start VoxTranslate:  python server.py  [--port 8000] [--host 0.0.0.0]
 
+Hosting: the port can also come from the PORT environment variable, and the database
+folder from DATA_DIR (point it at a persistent disk/volume so accounts survive restarts).
+
 HTTPS (needed for the mic on other devices): put cert.pem and key.pem in a
 "certs" folder next to this file and the server uses them automatically.
 """
@@ -8,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import socket
 import ssl
 import sys
@@ -41,7 +45,7 @@ def lan_addresses() -> list[str]:
 def main():
     parser = argparse.ArgumentParser(description="VoxTranslate server")
     parser.add_argument("--host", default="0.0.0.0")
-    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", 8000)))
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -60,7 +64,9 @@ def main():
         print(f"  Other devices:  {scheme}://{a}:{args.port}")
     print("  Stop with Ctrl+C\n")
 
-    web.run_app(create_app(), host=args.host, port=args.port, ssl_context=ssl_ctx, print=None)
+    data_dir = Path(os.environ.get("DATA_DIR") or ROOT / "data")
+    print(f"  Database:       {data_dir / 'voxt.db'}\n")
+    web.run_app(create_app(data_dir / "voxt.db"), host=args.host, port=args.port, ssl_context=ssl_ctx, print=None)
 
 
 if __name__ == "__main__":

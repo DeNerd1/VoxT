@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 data/
 certs/
+node_modules/
+.wrangler/
+.dev.vars

@@ -1,0 +1,8 @@
+.venv
+.git
+data
+certs
+__pycache__
+*.pyc
+*.bat
+*.ps1

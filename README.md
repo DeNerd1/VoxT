@@ -9,7 +9,7 @@ Call people in your own language: you speak Swedish, they hear English, and the 
 - **Profile:** your name, language, voice speed and Gemini key, saved to your account so they follow you to any device.
 - **Translator:** speak or type and hear the translation. No account needed.
 
-## Start it (Windows)
+## Start it (Windows; for Linux see "Hosting → Option C")
 
 1. Install **Python 3.8+** from python.org (tick **"Add python.exe to PATH"**).
 2. Double-click **`start-server.bat`**. The first start sets things up and needs internet.
@@ -52,10 +52,68 @@ Invite links point to the address you opened the app with. If that is `localhost
 2. On the other device, browsers only allow the mic on **https** or `localhost`. For testing on another PC with Chrome or Edge:
    open `chrome://flags/#unsafely-treat-insecure-origin-as-secure` (Edge: `edge://flags/...`), enable it,
    add `http://YOUR-PC-IP:8000`, and relaunch.
-3. For phones, use https. Put `cert.pem` and `key.pem` in a `certs` folder and the server switches to https automatically.
-   Or host the app on a server with https in front, for example behind Caddy or nginx.
+3. For phones, use https. The easiest way is `start-public.bat` (see Hosting below).
+   Or put `cert.pem` and `key.pem` in a `certs` folder and the server switches to https automatically.
 
 Video connects directly between the two browsers. On some strict networks only the voice translation works, not the video.
+
+## Hosting (putting it on the internet)
+
+VoxTranslate is an always-on server: it keeps live connections open for ringing and calls, remembers who is online, and saves to a SQLite file.
+So it needs a host that **runs a normal server with a permanent disk**.
+
+**Not suitable:** Vercel, Netlify, GitHub Pages and other static hosts. They only serve the pages. For Cloudflare, use Option D below.
+You'll see *"This website only has the pages, not the VoxTranslate server"*. Vercel can't keep a SQLite file, its live connections are cut after a few minutes, and visitors can land on different server copies.
+
+### Option A: from your own PC with a free public link (quickest)
+1. Run `start-server.bat`.
+2. Run `start-public.bat`. The first time, it installs Cloudflare's free `cloudflared` tool.
+3. It prints an address like `https://random-words.trycloudflare.com`. Open it on any phone or computer. It's https, so mic and camera work everywhere.
+
+Your data stays on your PC. The address changes each time, and it only works while your PC and both windows are running. This is good for testing with real people.
+
+### Option B: a cloud host that runs containers
+Use the included **Dockerfile** on a host that supports Docker **and a persistent disk/volume**, for example Railway, Fly.io, Render (paid plan with a disk), or any small VPS.
+- Mount the disk at **`/data`**. That's where `voxt.db` lives. Without a disk, every restart or redeploy wipes all accounts.
+- The host gives the server its port through `PORT`. Health check: `GET /healthz`.
+- Run **one** instance only. Who's online and active calls are kept in that server's memory.
+- Free tiers that "sleep" when idle can't ring you while asleep, and the first visit takes a while to wake them up.
+
+### Option C: your own Linux server / cloud VM (Ubuntu or Debian)
+The `.bat` files are for Windows. On Linux, use the `.sh` scripts.
+
+**Quick test** (runs in the foreground; stop with Ctrl+C):
+```bash
+git clone https://github.com/DeNerd1/VoxT.git && cd VoxT
+bash start-server.sh            # then open http://<vm-ip>:8000 (open port 8000 in the VM firewall)
+```
+The mic only works on https, so use this just to check that it runs.
+
+**Real setup with https, always on:**
+```bash
+sudo bash deploy/setup-linux.sh
+```
+This one command:
+- installs what's needed
+- copies the app to `/opt/voxtranslate`, with your data in `/var/lib/voxtranslate`
+- runs it as a background service `voxtranslate`, which starts on boot and restarts if it crashes
+- puts **Caddy** in front with a free https certificate
+
+With no domain, it uses a free name that points to your VM, like `https://1-2-3-4.sslip.io`. With your own domain:
+`sudo bash deploy/setup-linux.sh --domain talk.example.com` (point the domain's DNS A record at the VM first).
+
+Before running it, open **ports 80 and 443 (TCP)** in your cloud provider's firewall / security group. Caddy needs them to get the certificate.
+
+- **Update:** `git pull && sudo bash deploy/setup-linux.sh`. Your accounts and history are kept.
+- **Logs:** `sudo journalctl -u voxtranslate -f`
+- **Restart:** `sudo systemctl restart voxtranslate`
+- **Move your data from the PC:** copy `data/voxt.db` into the cloned folder's `data/` before the first setup run. It's imported once.
+
+### Option D: Cloudflare Workers (no server to look after)
+The `cloudflare/` folder is a version of the server built for Cloudflare Workers + Durable Objects. It runs on the free plan and uses the same pages.
+Deploy it from GitHub with **Root directory `cloudflare`**, **Build command `npm install`**, **Deploy command `npx wrangler deploy`**.
+You get an address like `https://voxtranslate.<you>.workers.dev`. Details are in [`cloudflare/README.md`](cloudflare/README.md).
+(Vercel and Cloudflare Pages alone still can't run it. It needs the Worker in `cloudflare/`.)
 
 ## Where things are saved
 
@@ -85,6 +143,11 @@ public/                Everything the browser loads
   css/styles.css
   js/                  Page scripts and shared modules
 start-server.bat       Windows: sets up and starts the server
+start-public.bat       Windows: free temporary public https link to your running server
+start-server.sh        Linux/macOS: same as start-server.bat
+deploy/setup-linux.sh  Linux server: installs as a service with https (Caddy)
+Dockerfile             For hosting on container platforms (mount a disk at /data)
+cloudflare/            Cloudflare Workers version of the server (same pages and API)
 allow-firewall.ps1     Windows: opens port 8000 for other devices
 ```
 

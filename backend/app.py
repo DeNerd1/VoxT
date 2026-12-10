@@ -30,6 +30,11 @@ async def headers_middleware(request: web.Request, handler):
     return resp
 
 
+async def healthz(request: web.Request):
+    request.app["db"].one("SELECT 1 AS ok")
+    return web.json_response({"ok": True})
+
+
 async def index(request: web.Request):
     return web.FileResponse(PUBLIC / "index.html")
 
@@ -43,6 +48,7 @@ def create_app(db_path: Path | None = None) -> web.Application:
     app.add_routes(api_routes)
     app.add_routes(social_routes)
     app.router.add_get("/ws", app["hub"].handle)
+    app.router.add_get("/healthz", healthz)
     app.router.add_get("/", index)
     app.router.add_static("/", PUBLIC, show_index=False, follow_symlinks=False)
 
