@@ -9,6 +9,8 @@ import { storageGet, storageSet, storageRemove, storageGetJson, storageSetJson }
 import { translate } from './translation-engines.js';
 import { initVoices, describeVoice, speak, stopTts, isTtsSupported } from './tts-core.js';
 import { refreshIcons, escapeHtml, showToast, copyToClipboard, setVisible, insecureContextMessage } from './ui.js';
+import { api, getMe } from './api.js';
+import { mountNav } from './nav.js';
 
 const $ = (id) => document.getElementById(id);
 const els = Object.fromEntries([
@@ -36,6 +38,7 @@ const state = {
     silenceTimer: null,
     speakToken: null,
     history: [],
+    me: null,
 };
 
 /* ---------- pipeline indicator ---------- */
@@ -433,8 +436,8 @@ function renderHistory() {
 
 function updateEngineLabel() {
     const hasKey = !!storageGet(STORAGE_KEYS.geminiKey, '').trim();
-    els.engineLabel.textContent = hasKey ? 'Gemini' : 'Free engine';
-    els.apiKeyLabel.textContent = hasKey ? 'Key saved' : 'Gemini key';
+    els.engineLabel.textContent = hasKey ? 'Gemini' : 'Free';
+    els.apiKeyLabel.textContent = hasKey ? 'Change key' : 'Add Gemini key';
 }
 
 function initApiKey() {
@@ -445,26 +448,51 @@ function initApiKey() {
     });
     els.apiKeyDialog.addEventListener('close', () => {
         const action = els.apiKeyDialog.returnValue;
+        let key = null;
         if (action === 'save') {
-            const key = els.apiKeyInput.value.trim();
-            if (key) { storageSet(STORAGE_KEYS.geminiKey, key); showToast('Gemini key saved in this browser.', 'success'); }
+            key = els.apiKeyInput.value.trim();
+            if (key) { storageSet(STORAGE_KEYS.geminiKey, key); showToast(state.me ? 'Gemini key saved to your account.' : 'Gemini key saved in this browser.', 'success'); }
             else storageRemove(STORAGE_KEYS.geminiKey);
         } else if (action === 'remove') {
+            key = '';
             storageRemove(STORAGE_KEYS.geminiKey);
             showToast('Gemini key removed. Using the free engine.', 'info');
         }
+        if (key !== null && state.me) api('PATCH', '/api/me', { geminiKey: key }).catch(e => showToast(e.message, 'error'));
         updateEngineLabel();
     });
 }
 
 /* ---------- wiring ---------- */
 
+// Checked before init() saves the defaults, so first visits can use the account language.
+const HAD_SAVED_LANGS = !!storageGet(STORAGE_KEYS.sourceLang, '');
+
+/** Logged in: show the account, and use its language and voice speed as defaults. */
+async function initAccount() {
+    const me = await getMe();
+    state.me = me;
+    if (!me) return;
+    if (!HAD_SAVED_LANGS) {
+        state.sourceLang = me.lang;
+        if (state.targetLang === me.lang) state.targetLang = me.lang === 'en-US' ? 'sv-SE' : 'en-US';
+        els.sourceLang.value = state.sourceLang;
+        els.targetLang.value = state.targetLang;
+        updateLanguageUI();
+    }
+    const rates = [...els.speechRate.options].map(o => Number(o.value));
+    els.speechRate.value = String(rates.reduce((a, b) => (Math.abs(b - me.speechRate) < Math.abs(a - me.speechRate) ? b : a)));
+    updateEngineLabel();
+}
+
 function init() {
+    mountNav('translator');
     initLanguages();
     initRecognition();
     initApiKey();
     initVoices(updateVoiceInfo);
     if (!isTtsSupported()) els.speakBtn.disabled = true;
+    initAccount();
 
     state.history = storageGetJson(STORAGE_KEYS.history, []);
     if (!Array.isArray(state.history)) state.history = [];

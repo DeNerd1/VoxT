@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoxTranslate — Log in</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="js/tailwind.config.js"></script>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen flex flex-col items-center justify-center font-sans antialiased px-4 py-10">
+
+    <div class="w-full max-w-sm">
+        <div class="flex flex-col items-center mb-6">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-lg mb-3">
+                <i data-lucide="languages" class="w-7 h-7"></i>
+            </div>
+            <h1 class="text-2xl font-bold">VoxTranslate</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Call anyone. Each of you speaks your own language.</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="grid grid-cols-2 p-1 m-3 mb-0 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-medium" role="tablist">
+                <button id="tabLogin" role="tab" class="py-2 rounded-lg">Log in</button>
+                <button id="tabSignup" role="tab" class="py-2 rounded-lg">Sign up</button>
+            </div>
+
+            <form id="loginForm" class="p-5 space-y-3">
+                <label class="block text-sm">
+                    <span class="text-xs text-slate-500 dark:text-slate-400">Username</span>
+                    <input name="username" autocomplete="username" required class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </label>
+                <label class="block text-sm">
+                    <span class="text-xs text-slate-500 dark:text-slate-400">Password</span>
+                    <input name="password" type="password" autocomplete="current-password" required class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </label>
+                <p data-error class="hidden text-sm text-rose-600 dark:text-rose-400"></p>
+                <button class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-medium py-2.5">Log in</button>
+            </form>
+
+            <form id="signupForm" class="hidden p-5 space-y-3">
+                <label class="block text-sm">
+                    <span class="text-xs text-slate-500 dark:text-slate-400">Username <span class="opacity-70">(others find you by this)</span></span>
+                    <input name="username" autocomplete="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" placeholder="e.g. anna_s"
+                        class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </label>
+                <label class="block text-sm">
+                    <span class="text-xs text-slate-500 dark:text-slate-400">Your name</span>
+                    <input name="displayName" maxlength="40" placeholder="e.g. Anna" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </label>
+                <label class="block text-sm">
+                    <span class="text-xs text-slate-500 dark:text-slate-400">The language you speak</span>
+                    <select name="lang" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                </label>
+                <label class="block text-sm">
+                    <span class="text-xs text-slate-500 dark:text-slate-400">Password <span class="opacity-70">(at least 8 characters)</span></span>
+                    <input name="password" type="password" autocomplete="new-password" required minlength="8" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </label>
+                <p data-error class="hidden text-sm text-rose-600 dark:text-rose-400"></p>
+                <button class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-medium py-2.5">Create account</button>
+            </form>
+        </div>
+
+        <p class="text-center text-xs text-slate-500 dark:text-slate-400 mt-4">
+            Just want to translate? <a href="index.html" class="underline">Open the translator</a> — no account needed.
+        </p>
+    </div>
+
+    <div id="toastContainer"></div>
+    <script type="module" src="js/login.js"></script>
+</body>
+</html>

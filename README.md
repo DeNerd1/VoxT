@@ -1,73 +1,113 @@
 # VoxTranslate
 
-Two browser apps in one folder, no install or build step:
+Call people in your own language: you speak Swedish, they hear English, and the other way round. It runs in the browser with a small Python server and a SQLite database.
 
-- **Translator** (`index.html`): speak or type, get the translation, hear it read aloud.
-- **Call** (`call.html`): a two-person call. Each person speaks their own language and the other hears it in theirs, with subtitles and optional video.
+- **Accounts:** sign up and log in with a username and password.
+- **Private by design:** only mutual contacts can see each other online or call. You connect with an **invite link/code** or a **contact request** the other person must accept. There's no user search, and you can block anyone.
+- **Calling:** tap a contact and their browser rings, with Accept/Decline. You get live translated voice, subtitles and optional video.
+- **Call history:** who, when and how long, plus the full transcript of what was said and what each person heard.
+- **Profile:** your name, language, voice speed and Gemini key, saved to your account so they follow you to any device.
+- **Translator:** speak or type and hear the translation. No account needed.
 
-## Run it on your PC
+## Start it (Windows)
 
-1. Install Python 3 if you don't have it (python.org, tick "Add to PATH").
-2. Double-click **`start-server.bat`** (or run `python -m http.server 8000 --bind 0.0.0.0` in this folder).
-3. Open **http://localhost:8000** in Chrome or Edge.
+1. Install **Python 3.8+** from python.org (tick **"Add python.exe to PATH"**).
+2. Double-click **`start-server.bat`**. The first start sets things up and needs internet.
+3. Open **http://localhost:8000**.
 
-Use Chrome, Edge or Safari: they have speech recognition. Firefox does not.
+Other options: `start-server.bat --port 9000`. On Mac/Linux: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/python server.py`.
 
-## Test a call with another PC on your network
+Use **Chrome, Edge or Safari**, because they have speech recognition.
 
-1. On the PC running the server, run **`allow-firewall.ps1`** once. Right-click it and choose **Run with PowerShell** as administrator. This opens port 8000 in Windows Firewall.
-2. Find this PC's address: run `ipconfig` and use the **IPv4 Address** under Wi-Fi or Ethernet (e.g. `192.168.1.50`).
-3. On the **other** PC, the browser blocks the mic on plain `http://` addresses. Allow it once:
-   - Open `chrome://flags/#unsafely-treat-insecure-origin-as-secure` (Edge: `edge://flags/#unsafely-treat-insecure-origin-as-secure`)
-   - Set it to **Enabled**, add `http://192.168.1.50:8000` (your address), click **Relaunch**.
-4. PC 1: open `http://localhost:8000/call.html`, then **Start call**.
-   PC 2: open `http://192.168.1.50:8000/call.html`, type the **code**, then **Join call**.
+## Connecting with someone
 
-## Use it with phones or people elsewhere
+On the **Calls** page, tap **Add contact**. There are three ways:
 
-The mic and camera need an **https** address. The easiest way to get one:
-go to **https://app.netlify.com/drop**, drag this whole folder onto the page and you get a free https link.
-Open it on both devices.
+1. **Invite link (recommended):** tap *Create invite link* and send the link or the 8-letter code by text, email or chat.
+   When they open it and log in or sign up, you're connected. Each link works **once** and expires after **7 days**. You can cancel unused links.
+2. **Enter code:** if someone sent you a code, type it here.
+3. **Username:** send a contact request to an exact username. They must **accept** before you can call each other.
+   For privacy, you're never told whether a username exists, has requests turned off, declined or blocked you. It just stays "pending".
 
-## How the call works
+Only contacts can call you, and the server enforces this. To stop someone, use **⋮ → Block** on a contact or **Block** on a request.
+Under **Account → Privacy** you can turn off username requests completely, so only your invite links work, and unblock people.
 
-- Each side turns speech into text in its own language (browser speech recognition).
-- The text is sent directly to the other person (WebRTC data channel via PeerJS; the free PeerJS server is only used to find each other).
-- The receiver translates it into their language, reads it aloud and shows a subtitle.
-- Your mic pauses while a translation is being read to you, so it doesn't pick up the other voice. Take turns, like a walkie-talkie.
-- The camera sends only video. Each person hears the translated voice instead of the real voice.
+## Calling
 
-## Voices
+When a contact is online (green dot), tap the green phone button and their browser rings.
 
-- If your computer has a voice for the language (e.g. Swedish), it is used.
-- If not, the app uses Google's online voice so the pronunciation is still correct.
-- If that is blocked, it falls back to the browser's default voice.
-- Best quality: use **Microsoft Edge** (natural online voices), or install voices in Windows:
-  Settings → Time & language → Speech → Add voices.
+Calls are **full duplex**: both of you can talk at any time, like a normal phone call.
+- While someone talks, you see their words live as a subtitle, then hear the translation when they finish a sentence.
+- **Without headphones**, your mic also hears the translation from your speakers. The app recognises its own translation and drops it, so it isn't sent back.
+  If the other person still hears their own words repeated, tick **Take turns** under the call screen. Your mic then pauses while a translation plays.
+- **Their voice** button: hear the other person's real voice quietly under the translation, like a TV interpreter. It gets quieter while the translation speaks.
+  Use headphones with this, or your mic will pick up their voice. Your real voice is only sent when the other person turns this on.
 
-## Translation
+The person being called must have the Calls page open, in any tab. The ring sound only plays after you have clicked once on the page, which is a browser rule. A banner reminds you.
+Invite links point to the address you opened the app with. If that is `localhost`, open the app by your PC's network address or an https site before making links for others, or just send the code.
 
-- Free by default (Google public endpoint, then MyMemory).
-- Optional: click **Gemini key** on the translator page and paste a Google Gemini API key for more natural translations. The key stays in your browser; both pages use it.
+## Using it from another PC or phone on your network
 
-## Files
+1. Run **`allow-firewall.ps1`** once (right-click → Run with PowerShell). It opens port 8000 and shows your PC's address.
+2. On the other device, browsers only allow the mic on **https** or `localhost`. For testing on another PC with Chrome or Edge:
+   open `chrome://flags/#unsafely-treat-insecure-origin-as-secure` (Edge: `edge://flags/...`), enable it,
+   add `http://YOUR-PC-IP:8000`, and relaunch.
+3. For phones, use https. Put `cert.pem` and `key.pem` in a `certs` folder and the server switches to https automatically.
+   Or host the app on a server with https in front, for example behind Caddy or nginx.
+
+Video connects directly between the two browsers. On some strict networks only the voice translation works, not the video.
+
+## Where things are saved
+
+- **`data/voxt.db`** is the SQLite database (users, contacts, calls, transcripts). It is created automatically. Back up this one file to keep everything.
+- Passwords are stored hashed (PBKDF2-SHA256), never as plain text.
+- The Gemini key is stored in your account so it works on all your devices.
+- `data/`, `.venv/` and `certs/` are in `.gitignore`, so they are not pushed to GitHub.
+
+## Project layout
 
 ```
-index.html               Translator page
-call.html                Call page
-css/styles.css           Extra styles (Tailwind is loaded from CDN)
-js/config.js             Languages, sample phrases, settings
-js/storage.js            Safe localStorage helpers
-js/translation-engines.js  translate(): Gemini or free engines
-js/tts-core.js           Text-to-speech with voice choice and online fallback
-js/ui.js                 Toasts, clipboard, shared helpers
-js/translator-app.js     Translator page logic
-js/call.js               Call page logic
-js/tailwind.config.js    Tailwind CDN config
-start-server.bat         Starts a local web server on port 8000
-allow-firewall.ps1       Opens port 8000 in Windows Firewall
+server.py              Starts the server (python server.py --port 8000)
+requirements.txt       Python package: aiohttp
+backend/
+  app.py               Web app setup: API, WebSocket, serves public/
+  api.py               REST API: sign up/login, profile, call history
+  social.py            Contacts, invites, contact requests, blocking (who can reach whom)
+  realtime.py          WebSocket: online status, ringing, relaying calls, video signalling
+  auth.py              Password hashing, sessions (cookie), rate limits
+  db.py                SQLite schema and helpers
+public/                Everything the browser loads
+  index.html           Translator
+  call.html            Calls: contacts, history, incoming call, call screen
+  login.html           Log in / sign up
+  invite.html          Landing page for invite links
+  account.html         Profile, password, log out, delete account
+  css/styles.css
+  js/                  Page scripts and shared modules
+start-server.bat       Windows: sets up and starts the server
+allow-firewall.ps1     Windows: opens port 8000 for other devices
 ```
 
-## Next step
+## API overview
 
-Phone-number accounts with a phone that rings like WhatsApp need a backend (e.g. Firebase) and eventually a native app.
+| Method | Path | What it does |
+|---|---|---|
+| POST | `/api/auth/signup` | Create account `{username, displayName, password, lang}` |
+| POST | `/api/auth/login` | Log in `{username, password}` |
+| POST | `/api/auth/logout` | Log out |
+| GET/PATCH/DELETE | `/api/me` | Read / update / delete your profile |
+| POST | `/api/me/password` | Change password `{current, new}` |
+| GET | `/api/contacts` | Your contacts + pending requests (in/out) |
+| DELETE | `/api/contacts/{id}` | Remove contact (both sides) |
+| POST | `/api/requests` | Send request `{username}` (always answers "pending") |
+| POST | `/api/requests/{id}/accept` · `/decline` | Answer a request |
+| DELETE | `/api/requests/{id}` | Cancel your request |
+| GET/POST | `/api/invites` | Your unused invites / create one |
+| DELETE | `/api/invites/{code}` | Cancel an invite |
+| GET | `/api/invites/{code}/preview` | Who sent it (works logged out) |
+| POST | `/api/invites/{code}/accept` | Use an invite |
+| GET/POST | `/api/blocks` | Blocked people / block `{userId}` |
+| DELETE | `/api/blocks/{id}` | Unblock |
+| GET | `/api/calls` | Call history |
+| GET | `/api/calls/{id}` | One call with its transcript |
+| WS | `/ws` | Online status, ringing and calls |

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoxTranslate — Your account</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="js/tailwind.config.js"></script>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen flex flex-col font-sans antialiased">
+
+<header id="appHeader"></header>
+
+<main class="flex-1 w-full max-w-2xl mx-auto px-4 py-6 space-y-5">
+    <div class="flex items-center gap-4">
+        <div id="bigAvatar" class="w-16 h-16 rounded-full bg-gradient-to-tr from-indigo-500 to-violet-500 text-white flex items-center justify-center text-2xl font-semibold shadow-md">?</div>
+        <div class="min-w-0">
+            <h1 id="bigName" class="text-xl font-bold truncate">Your account</h1>
+            <p id="usernameLabel" class="text-sm text-slate-500 dark:text-slate-400"></p>
+        </div>
+    </div>
+
+    <form id="profileForm" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+        <h2 class="font-semibold">Profile & settings</h2>
+        <div class="grid sm:grid-cols-2 gap-3">
+            <label class="block text-sm">
+                <span class="text-xs text-slate-500 dark:text-slate-400">Your name (shown to contacts)</span>
+                <input name="displayName" maxlength="40" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </label>
+            <label class="block text-sm">
+                <span class="text-xs text-slate-500 dark:text-slate-400">The language you speak</span>
+                <select name="lang" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+            </label>
+            <label class="block text-sm">
+                <span class="text-xs text-slate-500 dark:text-slate-400">Voice speed</span>
+                <select name="speechRate" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="0.75">0.75x (slower)</option><option value="0.9">0.9x</option><option value="1">1x (normal)</option><option value="1.2">1.2x</option><option value="1.5">1.5x (faster)</option>
+                </select>
+            </label>
+            <label class="block text-sm">
+                <span class="text-xs text-slate-500 dark:text-slate-400">Gemini API key (optional, better translations)</span>
+                <input name="geminiKey" type="password" autocomplete="off" placeholder="AIza…" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </label>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Your language is what you speak in calls; everything the other person says is translated into it. These settings follow you to any device you log in on.</p>
+        <div class="flex justify-end">
+            <button class="rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-medium px-4 py-2">Save</button>
+        </div>
+    </form>
+
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+        <h2 class="font-semibold">Privacy</h2>
+        <div class="text-sm text-slate-600 dark:text-slate-300 space-y-1">
+            <p>Only your contacts can see when you're online or call you. People become contacts when they open an invite link you sent them, or when you accept their request.</p>
+        </div>
+        <label class="flex items-start gap-3 cursor-pointer">
+            <input id="allowRequests" type="checkbox" class="mt-1 w-4 h-4 accent-indigo-600">
+            <span class="text-sm">
+                <span class="font-medium">Allow contact requests by username</span><br>
+                <span class="text-slate-500 dark:text-slate-400">When off, the only way to reach you is an invite link from you. People who try won't be told.</span>
+            </span>
+        </label>
+        <div>
+            <p class="text-sm font-medium mb-1">Blocked people</p>
+            <ul id="blockedList" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></ul>
+            <p id="blockedEmpty" class="text-xs text-slate-400">You haven't blocked anyone.</p>
+        </div>
+    </section>
+
+    <form id="passwordForm" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+        <h2 class="font-semibold">Change password</h2>
+        <div class="grid sm:grid-cols-2 gap-3">
+            <label class="block text-sm">
+                <span class="text-xs text-slate-500 dark:text-slate-400">Current password</span>
+                <input name="current" type="password" autocomplete="current-password" required class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </label>
+            <label class="block text-sm">
+                <span class="text-xs text-slate-500 dark:text-slate-400">New password (8+ characters)</span>
+                <input name="new" type="password" autocomplete="new-password" required minlength="8" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </label>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Changing it logs you out on your other devices.</p>
+        <div class="flex justify-end">
+            <button class="rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 disabled:opacity-60 text-sm font-medium px-4 py-2">Change password</button>
+        </div>
+    </form>
+
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h2 class="font-semibold">Log out</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Logs you out on this browser only.</p>
+        </div>
+        <button id="logoutBtn" class="rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-medium px-4 py-2">Log out</button>
+    </section>
+
+    <details class="bg-white dark:bg-slate-900 rounded-2xl border border-rose-200 dark:border-rose-900/60 p-5">
+        <summary class="font-semibold text-rose-600 dark:text-rose-400 cursor-pointer">Delete account</summary>
+        <form id="deleteForm" class="mt-3 space-y-3">
+            <p class="text-sm text-slate-600 dark:text-slate-300">This permanently deletes your account, contacts and call history. It cannot be undone.</p>
+            <label class="block text-sm">
+                <span class="text-xs text-slate-500 dark:text-slate-400">Type your password to confirm</span>
+                <input name="password" type="password" autocomplete="current-password" required class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-rose-500">
+            </label>
+            <button class="rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-sm font-medium px-4 py-2">Delete my account</button>
+        </form>
+    </details>
+</main>
+
+<div id="toastContainer"></div>
+<script type="module" src="js/account.js"></script>
+</body>
+</html>

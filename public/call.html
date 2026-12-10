@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="referrer" content="no-referrer">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoxTranslate — Calls</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="js/tailwind.config.js"></script>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen flex flex-col font-sans antialiased">
+
+<header id="appHeader"></header>
+
+<div id="connBanner" class="hidden bg-amber-500 text-white text-sm text-center py-1.5 px-4">Reconnecting to the server…</div>
+<button id="soundBanner" class="hidden w-full bg-indigo-600 text-white text-sm text-center py-1.5 px-4">Click here to allow the ringing sound for incoming calls</button>
+
+<main class="flex-1 w-full max-w-5xl mx-auto px-4 py-6">
+
+    <!-- Hub: contacts + history -->
+    <section id="hubView" class="space-y-4">
+        <div class="flex flex-wrap items-end justify-between gap-2">
+            <div>
+                <h1 class="text-xl font-bold">Calls</h1>
+                <p id="myLangLabel" class="text-sm text-slate-500 dark:text-slate-400"></p>
+            </div>
+            <a href="account.html" class="text-xs text-indigo-600 dark:text-indigo-400 hover:underline">Change my language</a>
+        </div>
+
+        <!-- Phone: switch between the two lists -->
+        <div class="md:hidden grid grid-cols-2 p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-sm font-medium" role="tablist">
+            <button data-pane="contacts" role="tab" class="py-2 rounded-lg">Contacts</button>
+            <button data-pane="recent" role="tab" class="relative py-2 rounded-lg">Recent</button>
+        </div>
+
+        <div class="grid md:grid-cols-5 gap-5 items-start">
+            <div id="contactsPane" class="md:col-span-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex md:flex flex-col gap-3">
+                <h2 class="hidden md:block font-semibold">Contacts</h2>
+                <button id="addContactBtn" class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2.5 inline-flex items-center justify-center gap-2">
+                    <i data-lucide="user-plus" class="w-4 h-4"></i> Add contact
+                </button>
+
+                <!-- Requests waiting for you -->
+                <div id="incomingRequests" class="hidden space-y-2">
+                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Contact requests</p>
+                    <ul id="incomingList" class="space-y-2"></ul>
+                </div>
+
+                <ul id="contactList" class="divide-y divide-slate-100 dark:divide-slate-800"></ul>
+                <details id="outgoingRequests" class="hidden text-sm">
+                    <summary class="cursor-pointer text-slate-500 dark:text-slate-400 select-none">Sent requests (<span id="outgoingCount">0</span>)</summary>
+                    <p class="text-xs text-slate-400 mt-1">They appear as contacts once accepted.</p>
+                    <ul id="outgoingList" class="mt-2 divide-y divide-slate-100 dark:divide-slate-800"></ul>
+                </details>
+                <div id="contactsEmpty" class="hidden text-center py-10 px-4">
+                    <div class="w-14 h-14 mx-auto rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-3"><i data-lucide="users" class="w-6 h-6"></i></div>
+                    <p class="font-medium">No contacts yet</p>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Tap <b>Add contact</b> and send someone your invite link. Only people you've connected with can call you.</p>
+                </div>
+            </div>
+
+            <div id="recentPane" class="hidden flex md:flex md:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex-col gap-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="hidden md:block font-semibold">Recent calls</h2>
+                    <button id="refreshHistoryBtn" title="Refresh" class="ml-auto w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center"><i data-lucide="refresh-cw" class="w-4 h-4"></i></button>
+                </div>
+                <ul id="historyList" class="divide-y divide-slate-100 dark:divide-slate-800 md:max-h-[60vh] overflow-y-auto scroll-thin"></ul>
+                <div id="historyEmpty" class="hidden text-center py-10 px-4">
+                    <div class="w-14 h-14 mx-auto rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mb-3"><i data-lucide="history" class="w-6 h-6"></i></div>
+                    <p class="font-medium">No calls yet</p>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Your calls and their transcripts will appear here.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Call screen -->
+    <section id="callView" class="hidden space-y-4 max-w-3xl mx-auto">
+        <div id="stage" class="relative overflow-hidden rounded-3xl bg-gradient-to-b from-slate-800 to-slate-950 text-white h-[72vh] min-h-[440px] flex flex-col">
+            <audio id="remoteAudio" autoplay muted></audio>
+            <video id="remoteVideo" autoplay playsinline muted class="hidden absolute inset-0 w-full h-full object-cover"></video>
+            <div id="remoteShade" class="hidden absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/70"></div>
+
+            <div class="relative z-10 text-center pt-6 px-4">
+                <p id="statusText" class="text-xl font-semibold truncate"></p>
+                <p id="statusSub" class="text-sm text-slate-300 truncate mt-0.5"></p>
+                <p id="callTimer" class="text-sm text-slate-300 mt-1 tabular-nums"></p>
+            </div>
+
+            <div id="avatarWrap" class="relative z-10 flex-1 flex flex-col items-center justify-center gap-4">
+                <div class="relative">
+                    <span id="speakRing" class="hidden absolute -inset-4 rounded-full border-4 border-emerald-400/70 animate-ping"></span>
+                    <span id="listenRing" class="hidden absolute -inset-2 rounded-full border-4 border-indigo-400/70 animate-pulse"></span>
+                    <div id="avatar" class="relative w-32 h-32 rounded-full bg-gradient-to-tr from-indigo-500 to-violet-500 flex items-center justify-center text-5xl font-semibold shadow-2xl">?</div>
+                </div>
+                <p id="activity" class="text-sm text-slate-300 h-5"></p>
+            </div>
+            <div id="avatarSpacer" class="hidden flex-1"></div>
+
+            <video id="localVideo" autoplay playsinline muted class="hidden absolute z-20 top-4 right-4 w-28 sm:w-36 aspect-[3/4] object-cover rounded-xl border-2 border-white/30 shadow-lg -scale-x-100"></video>
+
+            <div id="captionBox" class="relative z-10 px-6 pb-3 min-h-[4.5rem] flex flex-col items-center justify-end text-center">
+                <p id="captionMain" class="text-lg sm:text-xl font-medium leading-snug [text-shadow:0_1px_4px_rgba(0,0,0,.8)]"></p>
+                <p id="captionSub" class="text-xs text-slate-300 mt-1 [text-shadow:0_1px_3px_rgba(0,0,0,.8)]"></p>
+                <p id="myLive" class="text-[11px] text-indigo-200 italic mt-1.5 max-w-full truncate [text-shadow:0_1px_3px_rgba(0,0,0,.8)]"></p>
+            </div>
+
+            <div class="relative z-10 flex items-end justify-center gap-3 sm:gap-6 pb-6 pt-2">
+                <div class="flex flex-col items-center gap-1">
+                    <button id="micBtn" disabled class="w-14 h-14 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors disabled:opacity-40"><i data-lucide="mic-off" class="w-6 h-6"></i></button>
+                    <span id="micState" class="text-[11px] text-slate-300">Mic</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                    <button id="camBtn" class="w-14 h-14 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors disabled:opacity-40"><i data-lucide="video-off" class="w-6 h-6"></i></button>
+                    <span class="text-[11px] text-slate-300">Camera</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                    <button id="voiceBtn" title="Hear their real voice under the translation (use headphones)" class="w-14 h-14 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors"><i data-lucide="audio-lines" class="w-6 h-6"></i></button>
+                    <span id="voiceState" class="text-[11px] text-slate-300">Voice off</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                    <button id="ccBtn" class="w-14 h-14 rounded-full bg-white text-slate-900 flex items-center justify-center transition-colors"><i data-lucide="captions" class="w-6 h-6"></i></button>
+                    <span class="text-[11px] text-slate-300">Subtitles</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                    <button id="hangupBtn" class="w-16 h-16 rounded-full bg-rose-600 hover:bg-rose-700 flex items-center justify-center shadow-lg"><i data-lucide="phone-off" class="w-7 h-7"></i></button>
+                    <span class="text-[11px] text-slate-300">End</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 px-1">
+            <span id="voiceInfo" class="truncate"></span>
+            <div class="flex items-center gap-3">
+                <label class="flex items-center gap-1">Voice speed:
+                    <select id="speechRate" class="bg-slate-100 dark:bg-slate-800 rounded-md px-1.5 py-0.5">
+                        <option value="0.75">0.75x</option><option value="0.9">0.9x</option><option value="1">1x</option><option value="1.2">1.2x</option><option value="1.5">1.5x</option>
+                    </select>
+                </label>
+                <button id="transcriptToggle" class="underline">Show transcript</button>
+            </div>
+        </div>
+        <div id="transcript" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 max-h-[40vh] overflow-y-auto scroll-thin space-y-3"></div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 px-1">
+            <span>🎧 Both of you can talk at the same time. Headphones make it feel most natural.</span>
+            <label class="flex items-center gap-1.5 cursor-pointer" title="Pause your mic while a translation is read aloud. Use this if the other person hears their own words repeated.">
+                <input id="turnTakingToggle" type="checkbox" class="accent-indigo-600"> Take turns (no headphones)
+            </label>
+        </div>
+    </section>
+</main>
+
+<!-- Incoming call -->
+<div id="incomingOverlay" class="hidden fixed inset-0 z-40 bg-slate-950/90 backdrop-blur-sm text-white flex flex-col items-center justify-center gap-6 p-6">
+    <div class="relative">
+        <span class="absolute -inset-5 rounded-full border-4 border-emerald-400/60 animate-ping"></span>
+        <div id="incomingAvatar" class="relative w-32 h-32 rounded-full bg-gradient-to-tr from-indigo-500 to-violet-500 flex items-center justify-center text-5xl font-semibold shadow-2xl">?</div>
+    </div>
+    <div class="text-center">
+        <p id="incomingName" class="text-2xl font-semibold"></p>
+        <p id="incomingSub" class="text-slate-300 mt-1"></p>
+    </div>
+    <div class="flex gap-12 mt-4">
+        <div class="flex flex-col items-center gap-2">
+            <button id="declineBtn" class="w-16 h-16 rounded-full bg-rose-600 hover:bg-rose-700 flex items-center justify-center shadow-lg"><i data-lucide="phone-off" class="w-7 h-7"></i></button>
+            <span class="text-sm text-slate-300">Decline</span>
+        </div>
+        <div class="flex flex-col items-center gap-2">
+            <button id="acceptBtn" class="w-16 h-16 rounded-full bg-emerald-500 hover:bg-emerald-600 flex items-center justify-center shadow-lg ring-4 ring-emerald-400/40"><i data-lucide="phone" class="w-7 h-7"></i></button>
+            <span class="text-sm text-slate-300">Accept</span>
+        </div>
+    </div>
+</div>
+
+<!-- Add contact -->
+<dialog id="addDialog" class="rounded-2xl p-0 backdrop:bg-black/50 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 w-[min(94vw,30rem)]">
+    <div class="p-5 space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="font-semibold text-lg">Add contact</h2>
+            <button data-close class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="grid grid-cols-3 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-medium" role="tablist">
+            <button data-addtab="invite" class="py-2 rounded-lg">Invite link</button>
+            <button data-addtab="code" class="py-2 rounded-lg">Enter code</button>
+            <button data-addtab="username" class="py-2 rounded-lg">Username</button>
+        </div>
+
+        <section data-addpane="invite" class="space-y-3">
+            <p class="text-sm text-slate-600 dark:text-slate-300">Send this link (or the code) to the person you want to talk to. When they open it, you're connected. Each link works <b>once</b> and expires after <b>7 days</b>.</p>
+            <div id="inviteBox" class="hidden space-y-2 rounded-xl border border-indigo-200 dark:border-indigo-900 bg-indigo-50 dark:bg-indigo-950/40 p-3">
+                <p class="text-xs text-slate-500 dark:text-slate-400">Code</p>
+                <p id="inviteCode" class="text-2xl font-bold tracking-[0.2em] font-mono"></p>
+                <div class="flex gap-2">
+                    <input id="inviteLink" readonly class="flex-1 min-w-0 text-xs rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 px-2 py-2">
+                    <button id="copyInviteBtn" class="text-xs font-medium rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white px-3">Copy</button>
+                    <button id="shareInviteBtn" class="hidden text-xs font-medium rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 px-3">Share</button>
+                </div>
+                <p id="inviteLocalNote" class="hidden text-[11px] text-amber-700 dark:text-amber-400">This link points to "localhost", which only works on this computer. Open the app by your PC's network address (or an https website) to make links that work for others, or send just the code.</p>
+            </div>
+            <button id="createInviteBtn" class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-medium py-2.5">Create invite link</button>
+            <div id="activeInvitesWrap" class="hidden">
+                <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Unused invites</p>
+                <ul id="activeInvites" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></ul>
+            </div>
+        </section>
+
+        <section data-addpane="code" class="hidden space-y-3">
+            <p class="text-sm text-slate-600 dark:text-slate-300">Got a code from someone? Type it here.</p>
+            <form id="codeForm" class="flex gap-2">
+                <input id="codeInput" maxlength="9" placeholder="ABCD-EFGH" autocomplete="off" class="flex-1 min-w-0 uppercase tracking-widest font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <button class="rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-medium px-4">Connect</button>
+            </form>
+        </section>
+
+        <section data-addpane="username" class="hidden space-y-3">
+            <p class="text-sm text-slate-600 dark:text-slate-300">Send a contact request. They must accept before you can call each other. Type the <b>exact</b> username.</p>
+            <form id="requestForm" class="flex gap-2">
+                <div class="relative flex-1 min-w-0">
+                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">@</span>
+                    <input id="requestInput" maxlength="20" placeholder="username" autocomplete="off" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-7 pr-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <button class="rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-medium px-4">Send request</button>
+            </form>
+            <p class="text-xs text-slate-400">For privacy, you won't be told whether the username exists. The request stays "pending" until they accept.</p>
+        </section>
+    </div>
+</dialog>
+
+<!-- Call transcript from history -->
+<dialog id="historyDialog" class="rounded-2xl p-0 backdrop:bg-black/50 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 w-[min(94vw,36rem)]">
+    <div class="p-5 space-y-3">
+        <div class="flex items-start justify-between gap-3">
+            <div>
+                <h2 id="historyTitle" class="font-semibold"></h2>
+                <p id="historySub" class="text-xs text-slate-500 dark:text-slate-400"></p>
+            </div>
+            <button id="historyClose" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div id="historyMessages" class="max-h-[60vh] overflow-y-auto scroll-thin space-y-3"></div>
+        <div class="flex justify-end">
+            <button id="historyCallBtn" class="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-4 py-2 inline-flex items-center gap-1.5"><i data-lucide="phone" class="w-4 h-4"></i>Call back</button>
+        </div>
+    </div>
+</dialog>
+
+<div id="toastContainer"></div>
+<script type="module" src="js/call.js"></script>
+</body>
+</html>
